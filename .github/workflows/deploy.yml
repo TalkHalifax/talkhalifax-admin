@@ -78,6 +78,10 @@ jobs:
       # The admin code, type-checked against the platform's real AdminApi at main, and the copy in src/ checked against it
       - name: Contract check
         run: npm run check:contract
+      # The packages the platform's Worker bundles. Not its dev tools: admin's own Wrangler runs it. No install scripts.
+      - name: Install the platform's packages
+        working-directory: .platform
+        run: npm ci --ignore-scripts --omit=dev
       # The admin site in a real browser (the runner's Chrome), bound to a local platform Worker (the public repo at main)
       # with throwaway data
       - name: Browser check

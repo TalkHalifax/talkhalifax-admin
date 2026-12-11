@@ -2,7 +2,8 @@
 // (TalkHalifax/talkhalifax) at main, checked out in .platform/ and run with its own test config, so this also checks that
 // admin works with the AdminApi the platform has now. Every page at phone and desktop widths, and every data route.
 //   npm run test:e2e
-// Needs .platform/ (CI checks it out; locally: git clone --depth 1 https://github.com/TalkHalifax/talkhalifax .platform)
+// Needs .platform/ with its packages (CI checks it out and installs them; locally: git clone --depth 1
+// https://github.com/TalkHalifax/talkhalifax .platform, then npm ci --ignore-scripts --omit=dev in it)
 // and Chrome or Edge from the system, or the one at CHROME_PATH.
 import { execSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

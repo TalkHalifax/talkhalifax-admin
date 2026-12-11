@@ -350,6 +350,38 @@ describe("bash patterns", () => {
   });
 });
 
+// #132: platform-builder's live policy (after `npm run agents:promote`) lets it start a draft from an exact copy of a
+// protected file, and nothing more. Copied in from the repo, so these test the real policy, not a fixture. The admin repo
+// runs this file too and has no platform-builder, so there they're skipped (#148).
+const platformBuilder = path.join(repo, ".claude", "agents", "policy", "platform-builder.json");
+describe("platform-builder copies into protected-drafts (#132)", { skip: !fs.existsSync(platformBuilder) && "no platform-builder in this repo" }, () => {
+  before(() => fs.copyFileSync(platformBuilder, path.join(root, ".claude", "agents", "policy", "platform-builder.json")));
+  const cp = (args) => bash(`cp ${args}`, "platform-builder");
+  test("a protected e2e file or deploy.yml copies into its draft path", () => {
+    allowed(cp("test/e2e/routes.mjs protected-drafts/test/e2e/routes.mjs"));
+    allowed(cp(".github/workflows/deploy.yml protected-drafts/.github/workflows/deploy.yml"));
+  });
+  test("never onto a live file", () => {
+    refused(cp("test/e2e/routes.mjs test/e2e/look.mjs"), /no pattern/);
+    refused(cp("protected-drafts/test/e2e/routes.mjs test/e2e/routes.mjs"), /no pattern/);
+  });
+  test("no flags and no third argument", () => {
+    refused(cp("-r test/e2e/routes.mjs protected-drafts/test/e2e/routes.mjs"), /no pattern/);
+    refused(cp("-t protected-drafts/test/e2e test/e2e/routes.mjs"), /no pattern/);
+    refused(cp("test/e2e/routes.mjs test/e2e/look.mjs protected-drafts/test/e2e/"), /no pattern/);
+  });
+  test("only from test/e2e/, one level down, or deploy.yml", () => {
+    refused(cp("scripts/seed.mjs protected-drafts/test/e2e/seed.mjs"), /no pattern/);
+    refused(cp("src/index.ts protected-drafts/test/e2e/x.mjs"), /no pattern/);
+    refused(cp("test/e2e/../../src/index.ts protected-drafts/test/e2e/x.mjs"));
+    refused(cp(".github/workflows/other.yml protected-drafts/.github/workflows/deploy.yml"), /no pattern/);
+  });
+  test(".claude and globs are refused by the hard rules first", () => {
+    hard(cp(".claude/settings.json protected-drafts/test/e2e/x.mjs"), /\.claude/);
+    hard(cp("test/e2e/*.mjs protected-drafts/test/e2e/"));
+  });
+});
+
 describe("git", () => {
   test("only checkout -b <name> and switch -c <name> change branches", () => {
     allowed(bash("git checkout -b events/new-feed"));
